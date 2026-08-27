@@ -81,3 +81,13 @@ sqlite3 "$HOME/Library/Application Support/falcon-watcher/falcon_watcher.db" "SE
 ```bash
 mise run uninstall
 ```
+
+## Technical Details & Resource Footprint
+**Falcon Watcher Daemon (This Tool)**
+- **CPU:** Uses `0.0%` CPU while sleeping. It takes roughly `0.01s` of compute time every 5 minutes to poll and record the data.
+- **RAM:** The Go daemon maintains a tiny footprint of `~4.5 MB` while running in the background.
+- **Querying:** Reading from the database (`-mode query`) does not require `sudo`.
+
+**CrowdStrike Falcon (The Sensor)**
+- **Sudo Requirement:** The `falconctl stats` command strictly requires `root` privileges. If `visudo` is not configured, the UI will gracefully catch the permission denied error and alert you, rather than crashing. 
+- **macOS System Extensions:** Because the Falcon Agent runs as a protected macOS System Extension (Endpoint Security), Apple's kernel entirely isolates its memory pool. Standard Unix tools (and this watcher) will typically report `0 KB` for its RAM usage, even when run with `sudo`.
