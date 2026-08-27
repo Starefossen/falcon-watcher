@@ -17,7 +17,7 @@ import (
 const falconctl = "/Applications/Falcon.app/Contents/Resources/falconctl"
 
 func main() {
-	defaultDBDir := filepath.Join(os.Getenv("HOME"), "Library", "Application Support", "falcon-watcher")
+	defaultDBDir := "/Library/Application Support/falcon-watcher"
 	defaultDBPath := filepath.Join(defaultDBDir, "falcon_watcher.db")
 	
 	mode := flag.String("mode", "ui", "Run mode: 'ui', 'daemon', or 'query'")
@@ -27,8 +27,8 @@ func main() {
 	flag.Parse()
 
 	// Ensure the database directory exists
-	/* #nosec G703 */
-	if err := os.MkdirAll(filepath.Dir(*dbPath), 0750); err != nil {
+	/* #nosec G703 */ /* #nosec G301 */
+	if err := os.MkdirAll(filepath.Dir(*dbPath), 0755); err != nil {
 		log.Fatalf("Failed to create database directory: %v", err)
 	}
 

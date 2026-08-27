@@ -3,18 +3,13 @@
 A Go-based macOS daemon and CLI dashboard to observe CrowdStrike Falcon Sensor activity. It monitors CPU/RAM usage and pulls internal stats via `falconctl` to prove whether the sensor is blocking processes or simply observing.
 
 ## Features
-- **Daemon Mode**: Runs in the background via macOS `launchd`, polling stats every 5 minutes and writing them to a local SQLite database (`~/Library/Application Support/falcon-watcher/falcon_watcher.db`).
+- **Daemon Mode**: Runs in the background as a root macOS `LaunchDaemon`, polling stats every 5 minutes and writing them to a local SQLite database (`/Library/Application Support/falcon-watcher/falcon_watcher.db`).
 - **UI Mode**: A live terminal dashboard updating every 5 seconds.
-- **Metrics**: Tracks inspected executions, killed processes, files scanned, and events sent.
+- **Metrics**: Tracks inspected executions, killed processes, files scanned, events sent, and system extension CPU/RAM usage.
 
 ## Prerequisites
-1. **macOS** with CrowdStrike Falcon installed.
-2. **visudo Configuration**: The tool relies on running `/Applications/Falcon.app/Contents/Resources/falconctl stats`. To run without a password prompt in daemon mode, you must allow it via `sudoers`.
-
-Run `sudo visudo` and append this line:
-```text
-your_username ALL=(ALL) NOPASSWD: /Applications/Falcon.app/Contents/Resources/falconctl stats
-```
+- **macOS** with CrowdStrike Falcon installed.
+*(Note: No `visudo` configuration is needed because the background service runs natively as a root system daemon).*
 
 ## Development
 This project uses [mise](https://mise.jdx.dev/) for toolchain and task management.
@@ -28,15 +23,15 @@ This project uses [mise](https://mise.jdx.dev/) for toolchain and task managemen
 - `mise all` - Build and run all checks
 
 ## Installation
-You can install the binary and load the background LaunchAgent daemon in one step:
+You can install the binary and load the background `LaunchDaemon` system service in one step:
 
 ```bash
 mise run install
 ```
 
-To run the UI dashboard manually:
+To run the UI dashboard manually (requires sudo to see memory usage):
 ```bash
-falcon-watcher -mode ui
+sudo falcon-watcher -mode ui
 ```
 
 **Example Output:**
@@ -74,7 +69,7 @@ Fetching last 5 records...
 
 You can also query the SQLite database directly:
 ```bash
-sqlite3 "$HOME/Library/Application Support/falcon-watcher/falcon_watcher.db" "SELECT * FROM falcon_stats ORDER BY timestamp DESC LIMIT 5;"
+sqlite3 "/Library/Application Support/falcon-watcher/falcon_watcher.db" "SELECT * FROM falcon_stats ORDER BY timestamp DESC LIMIT 5;"
 ```
 
 ## Uninstallation
@@ -89,5 +84,4 @@ mise run uninstall
 - **Querying:** Reading from the database (`-mode query`) does not require `sudo`.
 
 **CrowdStrike Falcon (The Sensor)**
-- **Sudo Requirement:** The `falconctl stats` command strictly requires `root` privileges. If `visudo` is not configured, the UI will gracefully catch the permission denied error and alert you, rather than crashing. 
-- **macOS System Extensions:** Because the Falcon Agent runs as a protected macOS System Extension (Endpoint Security), Apple's kernel entirely isolates its memory pool. Standard Unix tools (and this watcher) will typically report `0 KB` for its RAM usage, even when run with `sudo`.
+- **macOS System Extensions:** Because the Falcon Agent runs as a protected macOS System Extension (Endpoint Security), Apple's kernel entirely isolates its memory pool. The background system daemon runs as `root` in order to track its memory via protected `ps` channels.

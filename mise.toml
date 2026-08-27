@@ -28,7 +28,7 @@ description = "Build and check"
 depends = ["build", "check"]
 
 [tasks.install]
-description = "Install binary and load macOS LaunchAgent"
+description = "Install binary and load macOS LaunchDaemon"
 depends = ["build"]
 run = """
 #!/usr/bin/env bash
@@ -37,35 +37,40 @@ echo "Installing binary to /usr/local/bin (requires sudo)..."
 sudo mkdir -p /usr/local/bin
 sudo cp falcon-watcher /usr/local/bin/
 
-LAUNCH_DIR=~/Library/LaunchAgents
+LAUNCH_DIR=/Library/LaunchDaemons
 PLIST_NAME=com.starefossen.falcon-watcher.plist
 
-echo "Installing LaunchAgent to $LAUNCH_DIR..."
-mkdir -p $LAUNCH_DIR
-cp $PLIST_NAME $LAUNCH_DIR/
+echo "Cleaning up old user LaunchAgent if it exists..."
+launchctl unload ~/Library/LaunchAgents/$PLIST_NAME 2>/dev/null || true
+rm -f ~/Library/LaunchAgents/$PLIST_NAME
 
-echo "Loading LaunchAgent..."
-# Unload first just in case it exists
-launchctl unload $LAUNCH_DIR/$PLIST_NAME 2>/dev/null || true
-launchctl load $LAUNCH_DIR/$PLIST_NAME
+echo "Installing LaunchDaemon to $LAUNCH_DIR..."
+sudo mkdir -p $LAUNCH_DIR
+sudo cp $PLIST_NAME $LAUNCH_DIR/
+sudo chown root:wheel $LAUNCH_DIR/$PLIST_NAME
+sudo chmod 644 $LAUNCH_DIR/$PLIST_NAME
 
-echo "Install complete! Ensure 'sudo visudo' is configured."
+echo "Loading LaunchDaemon..."
+sudo launchctl unload $LAUNCH_DIR/$PLIST_NAME 2>/dev/null || true
+sudo launchctl load $LAUNCH_DIR/$PLIST_NAME
+
+echo "Install complete! Running as system daemon."
 """
 
 [tasks.uninstall]
-description = "Uninstall binary and macOS LaunchAgent"
+description = "Uninstall binary and macOS LaunchDaemon"
 run = """
 #!/usr/bin/env bash
 set -e
-LAUNCH_DIR=~/Library/LaunchAgents
+LAUNCH_DIR=/Library/LaunchDaemons
 PLIST_NAME=com.starefossen.falcon-watcher.plist
 
-echo "Unloading LaunchAgent..."
-launchctl unload $LAUNCH_DIR/$PLIST_NAME 2>/dev/null || true
-rm -f $LAUNCH_DIR/$PLIST_NAME
+echo "Unloading LaunchDaemon..."
+sudo launchctl unload $LAUNCH_DIR/$PLIST_NAME 2>/dev/null || true
+sudo rm -f $LAUNCH_DIR/$PLIST_NAME
 
 echo "Removing binary (requires sudo)..."
 sudo rm -f /usr/local/bin/falcon-watcher
 
-echo "Uninstall complete! Database remains at ~/Library/Application Support/falcon-watcher/falcon_watcher.db"
+echo "Uninstall complete! Database remains at /Library/Application Support/falcon-watcher/falcon_watcher.db"
 """
