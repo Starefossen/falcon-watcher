@@ -84,4 +84,5 @@ mise run uninstall
 - **Querying:** Reading from the database (`-mode query`) does not require `sudo`.
 
 **CrowdStrike Falcon (The Sensor)**
-- **macOS System Extensions:** Because the Falcon Agent runs as a protected macOS System Extension (Endpoint Security), Apple's kernel entirely isolates its memory pool. The background system daemon runs as `root` in order to track its memory via protected `ps` channels.
+- **macOS System Extensions & SIP:** The Falcon Agent runs as a protected macOS System Extension (Endpoint Security). Apple's System Integrity Protection (SIP) entirely isolates its memory space to prevent malware tampering.
+- **The 0 KB RAM Quirk:** Because of this SIP isolation, the macOS kernel forbids any terminal tool (like `ps`, `top`, or even `vmmap`) from reading the extension's memory footprint—even if the tool is running as `root`. You will see `vmmap` throw errors like `[fatal] mach port for process 0 not valid`. Therefore, the daemon will always report `0 KB` for Falcon's RAM usage. (The only way to view its true memory footprint is via Apple's built-in `Activity Monitor` GUI, which possesses special private entitlements).
