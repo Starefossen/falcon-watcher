@@ -1,0 +1,71 @@
+[tools]
+go = "latest"
+golangci-lint = "latest"
+"go:github.com/securego/gosec/v2/cmd/gosec" = "latest"
+
+[tasks.build]
+description = "Build the binary"
+run = "go build -o falcon-watcher main.go"
+
+[tasks.test]
+description = "Run tests"
+run = "go test ./... -v"
+
+[tasks.lint]
+description = "Run golangci-lint"
+run = "golangci-lint run"
+
+[tasks.sec]
+description = "Run gosec security scanner"
+run = "gosec ./..."
+
+[tasks.check]
+description = "Run all checks (lint, test, sec)"
+depends = ["lint", "sec", "test"]
+
+[tasks.all]
+description = "Build and check"
+depends = ["build", "check"]
+
+[tasks.install]
+description = "Install binary and load macOS LaunchAgent"
+depends = ["build"]
+run = """
+#!/usr/bin/env bash
+set -e
+echo "Installing binary to /usr/local/bin (requires sudo)..."
+sudo mkdir -p /usr/local/bin
+sudo cp falcon-watcher /usr/local/bin/
+
+LAUNCH_DIR=~/Library/LaunchAgents
+PLIST_NAME=com.starefossen.falcon-watcher.plist
+
+echo "Installing LaunchAgent to $LAUNCH_DIR..."
+mkdir -p $LAUNCH_DIR
+cp $PLIST_NAME $LAUNCH_DIR/
+
+echo "Loading LaunchAgent..."
+# Unload first just in case it exists
+launchctl unload $LAUNCH_DIR/$PLIST_NAME 2>/dev/null || true
+launchctl load $LAUNCH_DIR/$PLIST_NAME
+
+echo "Install complete! Ensure 'sudo visudo' is configured."
+"""
+
+[tasks.uninstall]
+description = "Uninstall binary and macOS LaunchAgent"
+run = """
+#!/usr/bin/env bash
+set -e
+LAUNCH_DIR=~/Library/LaunchAgents
+PLIST_NAME=com.starefossen.falcon-watcher.plist
+
+echo "Unloading LaunchAgent..."
+launchctl unload $LAUNCH_DIR/$PLIST_NAME 2>/dev/null || true
+rm -f $LAUNCH_DIR/$PLIST_NAME
+
+echo "Removing binary (requires sudo)..."
+sudo rm -f /usr/local/bin/falcon-watcher
+
+echo "Uninstall complete! Database remains at ~/Library/Application Support/falcon-watcher/falcon_watcher.db"
+"""
